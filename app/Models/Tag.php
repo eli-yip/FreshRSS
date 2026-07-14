@@ -44,7 +44,7 @@ class FreshRSS_Tag extends Minz_Model {
 	public function nbUnread(): int {
 		if ($this->nbUnread < 0) {
 			$tagDAO = FreshRSS_Factory::createTagDao();
-			$this->nbUnread = $tagDAO->countNotRead($this->id()) ?: 0;
+			$this->nbUnread = $tagDAO->countNotRead($this->id(), FreshRSS_Context::hiddenCategoryIds()) ?: 0;
 		}
 		return $this->nbUnread;
 	}

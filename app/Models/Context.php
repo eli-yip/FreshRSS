@@ -7,8 +7,8 @@ declare(strict_types=1);
  */
 final class FreshRSS_Context {
 
-	/** @var array<int,FreshRSS_Category> where the key is the category ID */
-	private static array $categories = [];
+	/** @var array<int,FreshRSS_Category>|null where the key is the category ID */
+	private static ?array $categories = null;
 	/** @var list<int>|null */
 	private static ?array $hiddenCategoryIds = null;
 	/** @var array<int,FreshRSS_Tag> where the key is the label ID */
@@ -102,7 +102,7 @@ final class FreshRSS_Context {
 	 */
 	public static function initUser(string $username = '', bool $userMustExist = true): void {
 		FreshRSS_Context::$user_conf = null;
-		FreshRSS_Context::$categories = [];
+		FreshRSS_Context::$categories = null;
 		FreshRSS_Context::$hiddenCategoryIds = null;
 		FreshRSS_Context::$tags = [];
 		if (!isset($_SESSION)) {
@@ -206,7 +206,7 @@ final class FreshRSS_Context {
 
 	/** @return array<int,FreshRSS_Category> where the key is the category ID */
 	public static function categories(): array {
-		if (empty(self::$categories)) {
+		if (self::$categories === null) {
 			$catDAO = FreshRSS_Factory::createCategoryDao();
 			self::$categories = $catDAO->listVisibleCategories(prePopulateFeeds: true, details: false);
 		}
@@ -473,7 +473,7 @@ final class FreshRSS_Context {
 		$type = $get[0];
 		$id = (int)substr($get, 2);
 
-		if (empty(self::$categories)) {
+		if (self::$categories === null) {
 			// TODO: Check whether this section is used
 			$catDAO = FreshRSS_Factory::createCategoryDao();
 			$details = $type === 'f'; 	// Load additional feed details in the case of feed view
@@ -563,7 +563,7 @@ final class FreshRSS_Context {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				self::$current_get['tags'] = true;
 				self::$name = _t('index.menu.mylabels');
-				self::$get_unread = $tagDAO->countNotRead();
+				self::$get_unread = $tagDAO->countNotRead(excludedCategoryIds: self::hiddenCategoryIds());
 				break;
 			default:
 				throw new FreshRSS_Context_Exception('Invalid getter: ' . $get);
@@ -580,9 +580,9 @@ final class FreshRSS_Context {
 		// By default, $next_get == $get
 		self::$next_get = $get;
 
-		if (empty(self::$categories)) {
+		if (self::$categories === null) {
 			$catDAO = FreshRSS_Factory::createCategoryDao();
-			self::$categories = $catDAO->listCategories(prePopulateFeeds: true);
+			self::$categories = $catDAO->listVisibleCategories(prePopulateFeeds: true);
 		}
 
 		if (FreshRSS_Context::userConf()->onread_jump_next && strlen($get) > 2) {

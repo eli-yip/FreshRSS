@@ -2,6 +2,17 @@
 declare(strict_types=1);
 
 class FreshRSS_TagDAO extends Minz_ModelPdo {
+	/**
+	 * @param list<int> $excludedCategoryIds
+	 * @param array<string,int|string|null> $values
+	 */
+	private function sqlExcludeCategories(array $excludedCategoryIds, array &$values): string {
+		if (empty($excludedCategoryIds)) {
+			return '';
+		}
+		return 'e.id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN (' .
+			$this->bindParamArray('excluded_category_', $excludedCategoryIds, $values) . '))';
+	}
 
 	public function sqlIgnore(): string {
 		return 'IGNORE';
@@ -221,17 +232,8 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 		/** @var array<string,int|string|null> $values */
 		$values = [];
 		if ($precounts) {
-			$categoryFilter = '';
-			if (!empty($excludedCategoryIds)) {
-				$placeholders = [];
-				foreach ($excludedCategoryIds as $index => $categoryId) {
-					$placeholder = ':excluded_category_' . $index;
-					$placeholders[] = $placeholder;
-					$values[$placeholder] = $categoryId;
-				}
-				$categoryFilter = ' AND e.id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN (' .
-					implode(',', $placeholders) . '))';
-			}
+			$categoryFilter = $this->sqlExcludeCategories($excludedCategoryIds, $values);
+			$categoryFilter = $categoryFilter === '' ? '' : ' AND ' . $categoryFilter;
 			$sql = <<<SQL
 				SELECT t.id, t.name, count(e.id) AS unreads
 				FROM `_tag` t
@@ -266,17 +268,8 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 	public function listTagsNewestItemUsec(?int $id_tag = null, array $excludedCategoryIds = []): array {
 		/** @var array<string,int|string|null> $values */
 		$values = [];
-		$categoryFilter = '';
-		if (!empty($excludedCategoryIds)) {
-			$placeholders = [];
-			foreach ($excludedCategoryIds as $index => $categoryId) {
-				$placeholder = ':excluded_category_' . $index;
-				$placeholders[] = $placeholder;
-				$values[$placeholder] = $categoryId;
-			}
-			$categoryFilter = ' AND e.id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN (' .
-				implode(',', $placeholders) . '))';
-		}
+		$categoryFilter = $this->sqlExcludeCategories($excludedCategoryIds, $values);
+		$categoryFilter = $categoryFilter === '' ? '' : ' AND ' . $categoryFilter;
 		$sql = <<<SQL
 			SELECT t.id AS id_tag, MAX(e.id) AS newest_item_us
 			FROM `_tag` t
@@ -332,15 +325,9 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 				SQL;
 			$values[':id_tag'] = $id;
 		}
-		if (!empty($excludedCategoryIds)) {
-			$sql .= "\nAND e.id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN (";
-			$placeholders = [];
-			foreach ($excludedCategoryIds as $index => $categoryId) {
-				$placeholder = ':excluded_category_' . $index;
-				$placeholders[] = $placeholder;
-				$values[$placeholder] = $categoryId;
-			}
-			$sql .= implode(',', $placeholders) . '))';
+		$categoryFilter = $this->sqlExcludeCategories($excludedCategoryIds, $values);
+		if ($categoryFilter !== '') {
+			$sql .= "\nAND " . $categoryFilter;
 		}
 		return $this->fetchInt($sql, $values) ?? -1;
 	}

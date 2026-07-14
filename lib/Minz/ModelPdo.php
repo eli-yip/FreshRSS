@@ -30,6 +30,20 @@ class Minz_ModelPdo {
 	protected ?string $current_user;
 
 	/**
+	 * @param array<int|string> $values
+	 * @param array<string,int|string|null> $bindValues
+	 */
+	protected function bindParamArray(string $prefix, array $values, array &$bindValues): string {
+		$placeholders = [];
+		foreach ($values as $index => $value) {
+			$name = $prefix . $index;
+			$placeholders[] = ':' . $name;
+			$bindValues[$name] = $value;
+		}
+		return implode(',', $placeholders);
+	}
+
+	/**
 	 * @throws Minz_ConfigurationNamespaceException
 	 * @throws Minz_PDOConnectionException
 	 * @throws PDOException

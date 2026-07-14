@@ -66,19 +66,6 @@ function debugInfo(): string {
 final class FeverDAO extends Minz_ModelPdo
 {
 	/**
-	 * @param array<string|int> $values
-	 * @param array<string,string|int> $bindArray
-	 */
-	private function bindParamArray(string $prefix, array $values, array &$bindArray): string {
-		$str = '';
-		foreach ($values as $i => $iValue) {
-			$str .= ':' . $prefix . $i . ',';
-			$bindArray[$prefix . $i] = $iValue;
-		}
-		return rtrim($str, ',');
-	}
-
-	/**
 	 * @param array<numeric-string|int> $feed_ids
 	 * @param array<numeric-string> $entry_ids
 	 * @param list<int> $excludedCategoryIds
@@ -166,8 +153,6 @@ final class FeverAPI
 
 	private FreshRSS_EntryDAO $entryDAO;
 
-	private FreshRSS_FeedDAO $feedDAO;
-
 	/**
 	 * Authenticate the user
 	 *
@@ -187,7 +172,6 @@ final class FeverAPI
 				if (hash_equals(FreshRSS_Context::userConf()->feverKey, $feverKey) && FreshRSS_Context::userConf()->enabled) {
 					Minz_Translate::init(FreshRSS_Context::userConf()->language);
 					$this->entryDAO = FreshRSS_Factory::createEntryDao();
-					$this->feedDAO = FreshRSS_Factory::createFeedDao();
 					return true;
 				} else {
 					Minz_Translate::init();
@@ -339,12 +323,11 @@ final class FeverAPI
 	/** @return list<array{id:int,favicon_id:int,title:string,url:string,site_url:string,is_spark:int,last_updated_on_time:int}> */
 	private function getFeeds(): array {
 		$feeds = [];
-		$myFeeds = $this->feedDAO->listFeeds();
-		$hiddenCategoryIds = FreshRSS_Context::hiddenCategoryIds();
+		$myFeeds = FreshRSS_Context::feeds();
 
 		/** @var FreshRSS_Feed $feed */
 		foreach ($myFeeds as $feed) {
-			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN || in_array($feed->categoryId(), $hiddenCategoryIds, true)) {
+			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
 				continue;
 			}
 			$feeds[] = [
@@ -389,11 +372,10 @@ final class FeverAPI
 
 		$favicons = [];
 		$salt = FreshRSS_Context::systemConf()->salt;
-		$myFeeds = $this->feedDAO->listFeeds();
-		$hiddenCategoryIds = FreshRSS_Context::hiddenCategoryIds();
+		$myFeeds = FreshRSS_Context::feeds();
 
 		foreach ($myFeeds as $feed) {
-			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN || in_array($feed->categoryId(), $hiddenCategoryIds, true)) {
+			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
 				continue;
 			}
 			$id = $feed->hashFavicon();
@@ -421,11 +403,10 @@ final class FeverAPI
 	private function getFeedsGroup(): array {
 		$groups = [];
 		$ids = [];
-		$myFeeds = $this->feedDAO->listFeeds();
-		$hiddenCategoryIds = FreshRSS_Context::hiddenCategoryIds();
+		$myFeeds = FreshRSS_Context::feeds();
 
 		foreach ($myFeeds as $feed) {
-			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN || in_array($feed->categoryId(), $hiddenCategoryIds, true)) {
+			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
 				continue;
 			}
 			$ids[$feed->categoryId()][] = $feed->id();

@@ -49,9 +49,9 @@ class FreshRSS_javascript_Controller extends FreshRSS_ActionController {
 
 		header('Content-Type: application/json; charset=UTF-8');
 		$catDAO = FreshRSS_Factory::createCategoryDao();
-		$this->view->categories = $catDAO->listCategories(prePopulateFeeds: true, details: false);
+		$this->view->categories = $catDAO->listVisibleCategories(prePopulateFeeds: true, details: false);
 		$tagDAO = FreshRSS_Factory::createTagDao();
-		$this->view->tags = $tagDAO->listTags(precounts: true);
+		$this->view->tags = $tagDAO->listTags(precounts: true, excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds());
 	}
 
 	//For Web-form login

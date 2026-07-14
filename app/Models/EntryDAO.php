@@ -2044,13 +2044,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$values[':priority'] = $minPriority;
 			}
 			if (!empty($excludedCategoryIds)) {
-				$placeholders = [];
-				foreach ($excludedCategoryIds as $index => $categoryId) {
-					$placeholder = ':excluded_category_' . $index;
-					$placeholders[] = $placeholder;
-					$values[$placeholder] = $categoryId;
-				}
-				$conditions[] = 'f.category NOT IN (' . implode(',', $placeholders) . ')';
+				$conditions[] = 'f.category NOT IN (' .
+					$this->bindParamArray('excluded_category_', $excludedCategoryIds, $values) . ')';
 			}
 			$sql .= "\nWHERE " . implode(' AND ', $conditions);
 		}
@@ -2073,13 +2068,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		/** @var array<string,int|string|null> $values */
 		$values = [':priority' => FreshRSS_Feed::PRIORITY_HIDDEN];
 		if (!empty($excludedCategoryIds)) {
-			$placeholders = [];
-			foreach ($excludedCategoryIds as $index => $categoryId) {
-				$placeholder = ':excluded_category_' . $index;
-				$placeholders[] = $placeholder;
-				$values[$placeholder] = $categoryId;
-			}
-			$sql .= "\nAND f.category NOT IN (" . implode(',', $placeholders) . ')';
+			$sql .= "\nAND f.category NOT IN (" .
+				$this->bindParamArray('excluded_category_', $excludedCategoryIds, $values) . ')';
 		}
 		$res = $this->fetchAssoc($sql, $values);
 		if ($res === null || !isset($res[0])) {
