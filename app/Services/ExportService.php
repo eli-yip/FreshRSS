@@ -43,10 +43,12 @@ class FreshRSS_Export_Service {
 	 * Generate OPML file content.
 	 * @return array{0:string,1:string} First item is the filename, second item is the content
 	 */
-	public function generateOpml(): array {
+	public function generateOpml(bool $includeHidden = true): array {
 		$view = new FreshRSS_View();
 		$day = date('Y-m-d');
-		$view->categories = $this->category_dao->listCategories(prePopulateFeeds: true, details: true);
+		$view->categories = $includeHidden
+			? $this->category_dao->listCategories(prePopulateFeeds: true, details: true)
+			: $this->category_dao->listVisibleCategories(prePopulateFeeds: true, details: true);
 		$view->excludeMutedFeeds = false;
 
 		return [

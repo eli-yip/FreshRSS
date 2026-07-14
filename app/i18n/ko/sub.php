@@ -31,6 +31,8 @@ return array(
 		'empty' => '빈 카테고리',
 		'error' => 'This dynamic OPML category has encountered a problem. Check that the OPML URL is still reachable and that the maximum number of feeds per user has not been exceeded.',	// TODO
 		'expand' => 'Expand category',	// TODO
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => '정보',
 		'open' => 'Open category',	// TODO
 		'opml_url' => 'OPML URL',	// IGNORE

@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Lege categorie',
 		'error' => 'Deze dynamische OPML-categorie heeft een probleem ondervonden. Controleer of de OPML-URL nog bereikbaar is en of het maximumaantal feeds per gebruiker niet is overschreden.',
 		'expand' => 'Categorie uitklappen',
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => 'Informatie',
 		'open' => 'Categorie openen',
 		'opml_url' => 'OPML URL',	// IGNORE

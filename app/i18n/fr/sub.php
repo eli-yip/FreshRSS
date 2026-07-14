@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Catégorie vide',
 		'error' => 'Cette catégorie OPML dynamique a rencontré un problème. Vérifiez que l’URL de l’OPML est toujours accessible et que le nombre maximum de flux par utilisateur n’a pas été dépassé.',
 		'expand' => 'Développer la catégorie',
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => 'Informations',
 		'open' => 'Ouvrir la catégorie',
 		'opml_url' => 'URL de l’OPML',

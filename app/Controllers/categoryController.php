@@ -104,6 +104,8 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 		FreshRSS_View::prependTitle($category->name() . ' · ' . _t('sub.title') . ' · ');
 
 		if (Minz_Request::isPost()) {
+			$category->_attribute('hidden', Minz_Request::paramBoolean('hidden') ? true : null);
+
 			if (Minz_Request::paramBoolean('enable_read_when_same_title_in_category')) {
 				$category->_attribute('read_when_same_title_in_category', Minz_Request::paramInt('read_when_same_title_in_category'));
 			} else {

@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Categoria vazia',
 		'error' => 'Esta categoria OPML dinâmica encontrou um problema. Verifique se a URL OPML ainda está acessível e se o número máximo de feeds por usuário não foi excedido.',
 		'expand' => 'Expandir categoria',
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => 'Informações',
 		'open' => 'Abrir categoria',
 		'opml_url' => 'URL de OPML',

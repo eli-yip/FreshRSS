@@ -31,6 +31,8 @@ return array(
 		'empty' => '空類別',
 		'error' => 'This dynamic OPML category has encountered a problem. Check that the OPML URL is still reachable and that the maximum number of feeds per user has not been exceeded.',	// TODO
 		'expand' => '展開類別',
+		'hidden' => '隱藏分類',
+		'hidden_help' => '不在首頁或 API 中顯示此分類及其文章',
 		'information' => '資訊',
 		'open' => '開啟類別',
 		'opml_url' => 'OPML URL',	// IGNORE

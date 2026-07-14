@@ -31,6 +31,8 @@ return array(
 		'empty' => ' دسته خالی',
 		'error' => 'این دسته OPML پویا با مشکل روبه‌رو شده است. بررسی کنید که URL فایل OPML هنوز در دسترس باشد و حداکثر تعداد فید برای هر کاربر رد نشده باشد.',
 		'expand' => 'دسته‌بندی را گسترش دهید',
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => ' اطلاعات',
 		'open' => 'دسته‌بندی باز',
 		'opml_url' => ' URL OPML',

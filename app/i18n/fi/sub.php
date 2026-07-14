@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Tyhjä luokka',
 		'error' => 'This dynamic OPML category has encountered a problem. Check that the OPML URL is still reachable and that the maximum number of feeds per user has not been exceeded.',	// TODO
 		'expand' => 'Laajenna luokka',
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => 'Tiedot',
 		'open' => 'Avaa luokka',
 		'opml_url' => 'OPML-tiedoston URL-osoite',

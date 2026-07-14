@@ -48,6 +48,16 @@
 				</div>
 			</div>
 
+			<div class="form-group">
+				<label class="group-name" for="hidden"><?= _t('sub.category.hidden') ?></label>
+				<div class="group-controls">
+					<label class="checkbox" for="hidden">
+						<input type="checkbox" name="hidden" id="hidden" value="1"<?= $this->category->isHidden() ? ' checked="checked"' : '' ?> />
+						<?= _t('sub.category.hidden_help') ?>
+					</label>
+				</div>
+			</div>
+
 			<?php
 				$categoryDefaultSort = $this->category->defaultSort();
 				$categoryDefaultOrder = $this->category->defaultOrder();

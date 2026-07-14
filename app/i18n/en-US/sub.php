@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Empty category',	// IGNORE
 		'error' => 'This dynamic OPML category has encountered a problem. Check that the OPML URL is still reachable and that the maximum number of feeds per user has not been exceeded.',	// IGNORE
 		'expand' => 'Expand category',	// IGNORE
+		'hidden' => 'Hide category',	// IGNORE
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// IGNORE
 		'information' => 'Information',	// IGNORE
 		'open' => 'Open category',	// IGNORE
 		'opml_url' => 'OPML URL',	// IGNORE

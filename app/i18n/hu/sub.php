@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Üres kategória',
 		'error' => 'Ez a dinamikus OPML kategória problémába ütközött. Ellenőrizze, hogy az OPML URL továbbra is elérhető-e, és hogy nem lépte-e túl a felhasználónkénti maximális hírfolyamszámot.',
 		'expand' => 'Kategória kinyitása',
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => 'Információ',
 		'open' => 'Kategória megnyitása',
 		'opml_url' => 'OPML URL',	// IGNORE

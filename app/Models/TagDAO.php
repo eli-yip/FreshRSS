@@ -213,14 +213,30 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 		return $res === null ? null : (current(self::daoToTags($res)) ?: null);
 	}
 
-	/** @return array<int,FreshRSS_Tag> where the key is the label ID */
-	public function listTags(bool $precounts = false): array {
+	/**
+	 * @param list<int> $excludedCategoryIds
+	 * @return array<int,FreshRSS_Tag> where the key is the label ID
+	 */
+	public function listTags(bool $precounts = false, array $excludedCategoryIds = []): array {
+		/** @var array<string,int|string|null> $values */
+		$values = [];
 		if ($precounts) {
-			$sql = <<<'SQL'
+			$categoryFilter = '';
+			if (!empty($excludedCategoryIds)) {
+				$placeholders = [];
+				foreach ($excludedCategoryIds as $index => $categoryId) {
+					$placeholder = ':excluded_category_' . $index;
+					$placeholders[] = $placeholder;
+					$values[$placeholder] = $categoryId;
+				}
+				$categoryFilter = ' AND e.id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN (' .
+					implode(',', $placeholders) . '))';
+			}
+			$sql = <<<SQL
 				SELECT t.id, t.name, count(e.id) AS unreads
 				FROM `_tag` t
 				LEFT OUTER JOIN `_entrytag` et ON et.id_tag = t.id
-				LEFT OUTER JOIN `_entry` e ON et.id_entry = e.id AND e.is_read = 0
+				LEFT OUTER JOIN `_entry` e ON et.id_entry = e.id AND e.is_read = 0{$categoryFilter}
 				GROUP BY t.id
 				ORDER BY t.name
 				SQL;
@@ -230,7 +246,7 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 				SQL;
 		}
 
-		$res = $this->fetchAssoc($sql);
+		$res = $this->fetchAssoc($sql, $values);
 		if ($res !== null) {
 			/** @var list<array{id:int,name:string,unreads:int}> $res */
 			$tags = self::daoToTags($res);
@@ -243,13 +259,29 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 		}
 	}
 
-	/** @return array<string,string> */
-	public function listTagsNewestItemUsec(?int $id_tag = null): array {
-		$sql = <<<'SQL'
+	/**
+	 * @param list<int> $excludedCategoryIds
+	 * @return array<string,string>
+	 */
+	public function listTagsNewestItemUsec(?int $id_tag = null, array $excludedCategoryIds = []): array {
+		/** @var array<string,int|string|null> $values */
+		$values = [];
+		$categoryFilter = '';
+		if (!empty($excludedCategoryIds)) {
+			$placeholders = [];
+			foreach ($excludedCategoryIds as $index => $categoryId) {
+				$placeholder = ':excluded_category_' . $index;
+				$placeholders[] = $placeholder;
+				$values[$placeholder] = $categoryId;
+			}
+			$categoryFilter = ' AND e.id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN (' .
+				implode(',', $placeholders) . '))';
+		}
+		$sql = <<<SQL
 			SELECT t.id AS id_tag, MAX(e.id) AS newest_item_us
 			FROM `_tag` t
 			LEFT OUTER JOIN `_entrytag` et ON et.id_tag = t.id
-			LEFT OUTER JOIN `_entry` e ON et.id_entry = e.id
+			LEFT OUTER JOIN `_entry` e ON et.id_entry = e.id{$categoryFilter}
 			SQL;
 		if ($id_tag === null) {
 			$sql .= "\n" . <<<'SQL'
@@ -260,7 +292,7 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 				WHERE t.id={$id_tag}
 				SQL;
 		}
-		$res = $this->fetchAssoc($sql);
+		$res = $this->fetchAssoc($sql, $values);
 		if ($res == null) {
 			return [];
 		}
@@ -285,18 +317,30 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 		return $this->fetchInt($sql, [':id_tag' => $id]) ?? -1;
 	}
 
-	public function countNotRead(?int $id = null): int {
+	/** @param list<int> $excludedCategoryIds */
+	public function countNotRead(?int $id = null, array $excludedCategoryIds = []): int {
 		$sql = <<<'SQL'
 			SELECT COUNT(*) AS count FROM `_entrytag` et
 			INNER JOIN `_entry` e ON et.id_entry=e.id
 			WHERE e.is_read=0
 			SQL;
+		/** @var array<string,int|string|null> $values */
 		$values = [];
 		if (null !== $id) {
 			$sql .= "\n" . <<<'SQL'
 				AND et.id_tag=:id_tag
 				SQL;
 			$values[':id_tag'] = $id;
+		}
+		if (!empty($excludedCategoryIds)) {
+			$sql .= "\nAND e.id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN (";
+			$placeholders = [];
+			foreach ($excludedCategoryIds as $index => $categoryId) {
+				$placeholder = ':excluded_category_' . $index;
+				$placeholders[] = $placeholder;
+				$values[$placeholder] = $categoryId;
+			}
+			$sql .= implode(',', $placeholders) . '))';
 		}
 		return $this->fetchInt($sql, $values) ?? -1;
 	}

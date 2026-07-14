@@ -323,6 +323,25 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 	}
 
 	/** @return array<int,FreshRSS_Category> where the key is the category ID */
+	public function listVisibleCategories(bool $prePopulateFeeds = true, bool $details = false): array {
+		return array_filter(
+			$this->listSortedCategories($prePopulateFeeds, $details),
+			static fn(FreshRSS_Category $category): bool => !$category->isHidden()
+		);
+	}
+
+	/** @return list<int> */
+	public function listHiddenCategoryIds(): array {
+		return array_values(array_map(
+			static fn(FreshRSS_Category $category): int => $category->id(),
+			array_filter(
+				$this->listCategories(prePopulateFeeds: false),
+				static fn(FreshRSS_Category $category): bool => $category->isHidden()
+			)
+		));
+	}
+
+	/** @return array<int,FreshRSS_Category> where the key is the category ID */
 	public function listCategories(bool $prePopulateFeeds = true, bool $details = false): array {
 		if ($prePopulateFeeds) {
 			$feedFields = $details ?

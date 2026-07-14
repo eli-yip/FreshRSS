@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Порожня категорія',
 		'error' => 'З цією динамічною OPML-категорією щось не так. Упевніться, що URL-адреса OPML усе ще доступна, а максимальної кількості стрічок користувача ще не вичерпано.',
 		'expand' => 'Розгорнути категорію',
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => 'Інформація',
 		'open' => 'Відкрити категорію',
 		'opml_url' => 'URL-адреса OPML',

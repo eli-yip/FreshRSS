@@ -288,7 +288,7 @@ final class GReaderAPI {
 			// ['id' => 'user/-/state/org.freshrss/hidden'],
 		];
 		$categoryDAO = FreshRSS_Factory::createCategoryDao();
-		$categories = $categoryDAO->listCategories(prePopulateFeeds: false, details: false);
+		$categories = $categoryDAO->listVisibleCategories(prePopulateFeeds: false, details: false);
 		foreach ($categories as $cat) {
 			$tags[] = [
 				'id' => 'user/-/label/' . htmlspecialchars_decode($cat->name(), ENT_QUOTES),
@@ -298,7 +298,7 @@ final class GReaderAPI {
 		}
 
 		$tagDAO = FreshRSS_Factory::createTagDao();
-		$labels = $tagDAO->listTags(precounts: true);
+		$labels = $tagDAO->listTags(precounts: true, excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds());
 		foreach ($labels as $label) {
 			$tags[] = [
 				'id' => 'user/-/label/' . htmlspecialchars_decode($label->name(), ENT_QUOTES),
@@ -315,7 +315,7 @@ final class GReaderAPI {
 	private static function subscriptionExport(): never {
 		$user = Minz_User::name() ?? Minz_User::INTERNAL_USER;
 		$export_service = new FreshRSS_Export_Service($user);
-		[$filename, $content] = $export_service->generateOpml();
+		[$filename, $content] = $export_service->generateOpml(includeHidden: false);
 		header('Content-Type: application/xml; charset=UTF-8');
 		header('Content-disposition: attachment; filename="' . $filename . '"');
 		echo $content;
@@ -343,7 +343,7 @@ final class GReaderAPI {
 		$subscriptions = [];
 
 		$categoryDAO = FreshRSS_Factory::createCategoryDao();
-		foreach ($categoryDAO->listCategories(prePopulateFeeds: true, details: true) as $cat) {
+		foreach ($categoryDAO->listVisibleCategories(prePopulateFeeds: true, details: true) as $cat) {
 			foreach ($cat->feeds() as $feed) {
 				if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
 					continue;
@@ -515,7 +515,7 @@ final class GReaderAPI {
 		$feedDAO = FreshRSS_Factory::createFeedDao();
 		$feedsNewestItemUsec = $feedDAO->listFeedsNewestItemUsec();
 		$unreadcounts = [];
-		foreach ($categoryDAO->listCategories(prePopulateFeeds: true, details: true) as $cat) {
+		foreach ($categoryDAO->listVisibleCategories(prePopulateFeeds: true, details: true) as $cat) {
 			$catLastUpdate = 0;
 			foreach ($cat->feeds() as $feed) {
 				if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
@@ -543,8 +543,8 @@ final class GReaderAPI {
 		}
 
 		$tagDAO = FreshRSS_Factory::createTagDao();
-		$tagsNewestItemUsec = $tagDAO->listTagsNewestItemUsec();
-		foreach ($tagDAO->listTags(precounts: true) as $label) {
+		$tagsNewestItemUsec = $tagDAO->listTagsNewestItemUsec(excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds());
+		foreach ($tagDAO->listTags(precounts: true, excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds()) as $label) {
 			$lastUpdate = $tagsNewestItemUsec['t_' . $label->id()] ?? 0;
 			$unreadcounts[] = [
 				'id' => 'user/-/label/' . htmlspecialchars_decode($label->name(), ENT_QUOTES),
@@ -573,7 +573,7 @@ final class GReaderAPI {
 	 */
 	private static function entriesToArray(iterable $entries, ?array $e_ids = null): Generator {
 		$catDAO = FreshRSS_Factory::createCategoryDao();
-		$categories = $catDAO->listCategories(prePopulateFeeds: true);
+		$categories = $catDAO->listVisibleCategories(prePopulateFeeds: true);
 
 		$tagDAO = FreshRSS_Factory::createTagDao();
 		if (is_array($e_ids)) {
@@ -707,7 +707,8 @@ final class GReaderAPI {
 		$entries = $entryDAO->listWhere($type, $include_target, $state, $searches,
 			order: $order === 'o' ? 'ASC' : 'DESC',
 			continuation_id: $continuation,
-			limit: $count);
+			limit: $count,
+			excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds());
 
 		$items = self::entriesToArray($entries);
 
@@ -806,7 +807,8 @@ TXT;
 		$ids = $entryDAO->listIdsWhere($type, $id, $state, $searches,
 			order: $order === 'o' ? 'ASC' : 'DESC',
 			continuation_id: $continuation,
-			limit: $count);
+			limit: $count,
+			excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds());
 		if ($ids === null) {
 			self::internalServerError();
 		}
@@ -855,7 +857,8 @@ TXT;
 		/** @var list<numeric-string> $e_ids */
 
 		$entryDAO = FreshRSS_Factory::createEntryDao();
-		$entries = $entryDAO->listByIds($e_ids, order: $order === 'o' ? 'ASC' : 'DESC');
+		$entries = $entryDAO->listByIds($e_ids, order: $order === 'o' ? 'ASC' : 'DESC',
+			excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds());
 
 		$items = self::entriesToArray($entries, $e_ids);
 		$time = time();

@@ -81,11 +81,13 @@ final class FeverDAO extends Minz_ModelPdo
 	/**
 	 * @param array<numeric-string|int> $feed_ids
 	 * @param array<numeric-string> $entry_ids
+	 * @param list<int> $excludedCategoryIds
 	 * @param numeric-string|'' $max_id
 	 * @param numeric-string|'' $since_id
 	 * @return FreshRSS_Entry[]
 	 */
-	public function findEntries(array $feed_ids, array $entry_ids, string $max_id, string $since_id): array {
+	public function findEntries(array $feed_ids, array $entry_ids, string $max_id, string $since_id, array $excludedCategoryIds = []): array {
+		/** @var array<string,string|int> $values */
 		$values = [];
 		$order = '';
 		$entryDAO = FreshRSS_Factory::createEntryDao();
@@ -122,6 +124,12 @@ final class FeverDAO extends Minz_ModelPdo
 			$bindFeedIds = $this->bindParamArray('feed', $feed_ids, $values);
 			$sql .= "\n" . <<<SQL
 				AND id_feed IN($bindFeedIds)
+				SQL;
+		}
+		if (!empty($excludedCategoryIds)) {
+			$bindCategoryIds = $this->bindParamArray('category', $excludedCategoryIds, $values);
+			$sql .= "\n" . <<<SQL
+				AND id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN($bindCategoryIds))
 				SQL;
 		}
 
@@ -321,12 +329,8 @@ final class FeverAPI
 	 */
 	private function lastRefreshedOnTime(): int {
 		$lastUpdate = 0;
-
-		$entries = $this->feedDAO->listFeedsOrderUpdate(-1, 1);
-		$feed = current($entries);
-
-		if (!empty($feed)) {
-			$lastUpdate = $feed->lastUpdate();
+		foreach (FreshRSS_Context::feeds() as $feed) {
+			$lastUpdate = max($lastUpdate, $feed->lastUpdate());
 		}
 
 		return $lastUpdate;
@@ -336,10 +340,11 @@ final class FeverAPI
 	private function getFeeds(): array {
 		$feeds = [];
 		$myFeeds = $this->feedDAO->listFeeds();
+		$hiddenCategoryIds = FreshRSS_Context::hiddenCategoryIds();
 
 		/** @var FreshRSS_Feed $feed */
 		foreach ($myFeeds as $feed) {
-			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
+			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN || in_array($feed->categoryId(), $hiddenCategoryIds, true)) {
 				continue;
 			}
 			$feeds[] = [
@@ -362,7 +367,7 @@ final class FeverAPI
 		$groups = [];
 
 		$categoryDAO = FreshRSS_Factory::createCategoryDao();
-		$categories = $categoryDAO->listCategories(prePopulateFeeds: false, details: false);
+		$categories = $categoryDAO->listVisibleCategories(prePopulateFeeds: false, details: false);
 
 		foreach ($categories as $category) {
 			$groups[] = [
@@ -385,9 +390,10 @@ final class FeverAPI
 		$favicons = [];
 		$salt = FreshRSS_Context::systemConf()->salt;
 		$myFeeds = $this->feedDAO->listFeeds();
+		$hiddenCategoryIds = FreshRSS_Context::hiddenCategoryIds();
 
 		foreach ($myFeeds as $feed) {
-			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
+			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN || in_array($feed->categoryId(), $hiddenCategoryIds, true)) {
 				continue;
 			}
 			$id = $feed->hashFavicon();
@@ -406,7 +412,7 @@ final class FeverAPI
 	}
 
 	private function getTotalItems(): int {
-		return $this->entryDAO->count();
+		return $this->entryDAO->count(excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds());
 	}
 
 	/**
@@ -416,9 +422,10 @@ final class FeverAPI
 		$groups = [];
 		$ids = [];
 		$myFeeds = $this->feedDAO->listFeeds();
+		$hiddenCategoryIds = FreshRSS_Context::hiddenCategoryIds();
 
 		foreach ($myFeeds as $feed) {
-			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
+			if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN || in_array($feed->categoryId(), $hiddenCategoryIds, true)) {
 				continue;
 			}
 			$ids[$feed->categoryId()][] = $feed->id();
@@ -450,12 +457,14 @@ final class FeverAPI
 	}
 
 	private function getUnreadItemIds(): string {
-		$entries = $this->entryDAO->listIdsWhere('a', 0, FreshRSS_Entry::STATE_NOT_READ, order: 'ASC', limit: 0) ?? [];
+		$entries = $this->entryDAO->listIdsWhere('a', 0, FreshRSS_Entry::STATE_NOT_READ, order: 'ASC', limit: 0,
+			excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds()) ?? [];
 		return $this->entriesToIdList($entries);
 	}
 
 	private function getSavedItemIds(): string {
-		$entries = $this->entryDAO->listIdsWhere('a', 0, FreshRSS_Entry::STATE_FAVORITE, order: 'ASC', limit: 0) ?? [];
+		$entries = $this->entryDAO->listIdsWhere('a', 0, FreshRSS_Entry::STATE_FAVORITE, order: 'ASC', limit: 0,
+			excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds()) ?? [];
 		return $this->entriesToIdList($entries);
 	}
 
@@ -505,7 +514,7 @@ final class FeverAPI
 					continue;
 				}
 				$category = $categoryDAO->searchById((int)$id);	//TODO: Transform to SQL query without loop! Consider FreshRSS_CategoryDAO::listCategories(true)
-				if ($category === null) {
+				if ($category === null || $category->isHidden()) {
 					continue;
 				}
 				foreach ($category->feeds() as $feed) {
@@ -537,7 +546,7 @@ final class FeverAPI
 		$items = [];
 
 		$feverDAO = new FeverDAO();
-		$entries = $feverDAO->findEntries($feed_ids, $entry_ids, $max_id, $since_id);
+		$entries = $feverDAO->findEntries($feed_ids, $entry_ids, $max_id, $since_id, FreshRSS_Context::hiddenCategoryIds());
 
 		// Load list of extensions and enable the "system" ones.
 		Minz_ExtensionManager::init();

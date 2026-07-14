@@ -9,6 +9,8 @@ final class FreshRSS_Context {
 
 	/** @var array<int,FreshRSS_Category> where the key is the category ID */
 	private static array $categories = [];
+	/** @var list<int>|null */
+	private static ?array $hiddenCategoryIds = null;
 	/** @var array<int,FreshRSS_Tag> where the key is the label ID */
 	private static array $tags = [];
 	public static string $name = '';
@@ -100,6 +102,9 @@ final class FreshRSS_Context {
 	 */
 	public static function initUser(string $username = '', bool $userMustExist = true): void {
 		FreshRSS_Context::$user_conf = null;
+		FreshRSS_Context::$categories = [];
+		FreshRSS_Context::$hiddenCategoryIds = null;
+		FreshRSS_Context::$tags = [];
 		if (!isset($_SESSION)) {
 			Minz_Session::init('FreshRSS');
 		}
@@ -203,9 +208,18 @@ final class FreshRSS_Context {
 	public static function categories(): array {
 		if (empty(self::$categories)) {
 			$catDAO = FreshRSS_Factory::createCategoryDao();
-			self::$categories = $catDAO->listSortedCategories(prePopulateFeeds: true, details: false);
+			self::$categories = $catDAO->listVisibleCategories(prePopulateFeeds: true, details: false);
 		}
 		return self::$categories;
+	}
+
+	/** @return list<int> */
+	public static function hiddenCategoryIds(): array {
+		if (self::$hiddenCategoryIds === null) {
+			$catDAO = FreshRSS_Factory::createCategoryDao();
+			self::$hiddenCategoryIds = $catDAO->listHiddenCategoryIds();
+		}
+		return self::$hiddenCategoryIds;
 	}
 
 	/** @return array<int,FreshRSS_Feed> where the key is the feed ID */
@@ -217,7 +231,7 @@ final class FreshRSS_Context {
 	public static function labels(bool $precounts = false): array {
 		if (empty(self::$tags) || $precounts) {
 			$tagDAO = FreshRSS_Factory::createTagDao();
-			self::$tags = $tagDAO->listTags($precounts);
+			self::$tags = $tagDAO->listTags($precounts, self::hiddenCategoryIds());
 		}
 		return self::$tags;
 	}
@@ -240,7 +254,7 @@ final class FreshRSS_Context {
 		if ($computeStatistics && self::$total_unread === 0) {
 			// Update number of read / unread variables.
 			$entryDAO = FreshRSS_Factory::createEntryDao();
-			self::$total_starred = $entryDAO->countUnreadReadFavorites();
+			self::$total_starred = $entryDAO->countUnreadReadFavorites(self::hiddenCategoryIds());
 			self::$total_unread = FreshRSS_Category::countUnread(self::categories(), FreshRSS_Feed::PRIORITY_MAIN_STREAM);
 			self::$total_important_unread = FreshRSS_Category::countUnread(self::categories(), FreshRSS_Feed::PRIORITY_IMPORTANT);
 		}
@@ -463,7 +477,7 @@ final class FreshRSS_Context {
 			// TODO: Check whether this section is used
 			$catDAO = FreshRSS_Factory::createCategoryDao();
 			$details = $type === 'f'; 	// Load additional feed details in the case of feed view
-			self::$categories = $catDAO->listCategories(prePopulateFeeds: true, details: $details);
+			self::$categories = $catDAO->listVisibleCategories(prePopulateFeeds: true, details: $details);
 		}
 
 		switch ($type) {

@@ -9,6 +9,16 @@ final class CategoryTest extends \PHPUnit\Framework\TestCase {
 		$category = new FreshRSS_Category();
 		self::assertSame(0, $category->id());
 		self::assertSame('', $category->name());
+		self::assertFalse($category->isHidden());
+	}
+
+	public function test_isHidden_reflectsHiddenAttribute(): void {
+		$category = new FreshRSS_Category();
+		$category->_attribute('hidden', true);
+		self::assertTrue($category->isHidden());
+
+		$category->_attribute('hidden', false);
+		self::assertFalse($category->isHidden());
 	}
 
 	#[DataProvider('provideValidNames')]

@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Vaciar categoría',
 		'error' => 'Esta categoría OPML dinámica ha encontrado un problema. Comprueba que la URL del OPML sigue accesible y que no se ha superado el número máximo de fuentes por usuario.',
 		'expand' => 'Expandir categoría',
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => 'Información',
 		'open' => 'Abrir categoría',
 		'opml_url' => 'URL del OPML',

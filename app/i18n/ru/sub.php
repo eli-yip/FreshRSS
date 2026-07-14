@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Пустая категория',
 		'error' => 'Эта динамическая категория OPML столкнулась с проблемой. Проверьте, что URL OPML всё ещё доступен и максимальное количество лент на пользователя не превышено.',
 		'expand' => 'Развернуть категорию',
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => 'Информация',
 		'open' => 'Открыть категорию',
 		'opml_url' => 'OPML ссылка',

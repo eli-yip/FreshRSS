@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Boş kategori',
 		'error' => 'Bu dinamik OPML kategorisi bir sorunla karşılaştı. OPML URLsinin hâlâ erişilebilir olduğunu ve kullanıcı başına düşen maksimum besleme sayısının aşılmadığını kontrol edin.',
 		'expand' => 'Kategoriyi genişlet',
+		'hidden' => 'Hide category',	// TODO
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',	// TODO
 		'information' => 'Bilgi',
 		'open' => 'Kategoriyi aç',
 		'opml_url' => 'OPML URL’si',

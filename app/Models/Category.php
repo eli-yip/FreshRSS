@@ -123,6 +123,10 @@ class FreshRSS_Category extends Minz_Model {
 			(FreshRSS_Context::userConf()->show_unread_count === 'all');
 	}
 
+	public function isHidden(): bool {
+		return $this->attributeBoolean('hidden') ?? false;
+	}
+
 	/**
 	 * @return array<int,FreshRSS_Feed> where the key is the feed ID
 	 * @throws Minz_ConfigurationNamespaceException

@@ -1534,6 +1534,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param 'ASC'|'DESC' $order
 	 * @param numeric-string $continuation_id
 	 * @param list<string|int> $continuation_values
+	 * @param list<int> $excludedCategoryIds
 	 * @param 'id'|'date'|'link'|'title' $secondary_sort
 	 * @param 'ASC'|'DESC' $secondary_sort_order
 	 * @return array{0:list<int|string>,1:string}
@@ -1542,7 +1543,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	private function sqlListWhere(string $type = 'a', int $id = 0, int $state = FreshRSS_Entry::STATE_ALL, ?FreshRSS_BooleanSearch $filters = null,
 			string $id_min = '0', string $id_max = '0', string $sort = 'id', string $order = 'DESC',
 			string $continuation_id = '0', array $continuation_values = [], int $limit = 1, int $offset = 0,
-			string $secondary_sort = 'id', string $secondary_sort_order = 'DESC'): array {
+			string $secondary_sort = 'id', string $secondary_sort_order = 'DESC', array $excludedCategoryIds = []): array {
 		if (!$state) {
 			$state = FreshRSS_Entry::STATE_ALL;
 		}
@@ -1619,6 +1620,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		if (in_array($sort, ['lastModified', 'lastUserModified'], true)) {
 			$where = $orderBy . ' IS NOT NULL AND ' . $where;
 		}
+		if (!empty($excludedCategoryIds)) {
+			$where = '(' . trim($where) . ') AND f.category NOT IN (' . str_repeat('?,', count($excludedCategoryIds) - 1) . '?) ';
+			$values = array_merge($values, $excludedCategoryIds);
+		}
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: 'e.', state: $state, filters: $filters, id_min: $id_min, id_max: $id_max,
 			sort: $sort, order: $order, continuation_id: $continuation_id, continuation_values: $continuation_values,
 			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
@@ -1658,6 +1663,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param 'ASC'|'DESC' $order
 	 * @param numeric-string $continuation_id
 	 * @param list<string|int> $continuation_values
+	 * @param list<int> $excludedCategoryIds
 	 * @param 'id'|'date'|'link'|'title' $secondary_sort
 	 * @param 'ASC'|'DESC' $secondary_sort_order
 	 * @throws FreshRSS_EntriesGetter_Exception
@@ -1665,13 +1671,13 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	private function listWhereRaw(string $type = 'a', int $id = 0, int $state = FreshRSS_Entry::STATE_ALL, ?FreshRSS_BooleanSearch $filters = null,
 		string $id_min = '0', string $id_max = '0', string $sort = 'id', string $order = 'DESC',
 		string $continuation_id = '0', array $continuation_values = [], int $limit = 1, int $offset = 0,
-		string $secondary_sort = 'id', string $secondary_sort_order = 'DESC'): PDOStatement|false {
+		string $secondary_sort = 'id', string $secondary_sort_order = 'DESC', array $excludedCategoryIds = []): PDOStatement|false {
 		$order = in_array($order, ['ASC', 'DESC'], true) ? $order : 'DESC';
 		$secondary_sort_order = in_array($secondary_sort_order, ['ASC', 'DESC'], true) ? $secondary_sort_order : 'DESC';
 
 		[$values, $sql] = $this->sqlListWhere($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
 			continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
-			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
+			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order, excludedCategoryIds: $excludedCategoryIds);
 
 		$orderBy = match ($sort) {
 			'id' => 'e0.id',
@@ -1749,7 +1755,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			/** @var array{0:string,1:int,2:string} $info */
 			if ($this->autoUpdateDb($info)) {
 				return $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
-					continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset);
+					continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
+					secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order, excludedCategoryIds: $excludedCategoryIds);
 			}
 			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
 			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($sql));
@@ -1766,6 +1773,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param 'ASC'|'DESC' $order
 	 * @param numeric-string $continuation_id
 	 * @param list<string|int> $continuation_values
+	 * @param list<int> $excludedCategoryIds
 	 * @param 'id'|'date'|'link'|'title' $secondary_sort
 	 * @param 'ASC'|'DESC' $secondary_sort_order
 	 * @return Traversable<FreshRSS_Entry>
@@ -1774,10 +1782,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	public function listWhere(string $type = 'a', int $id = 0, int $state = FreshRSS_Entry::STATE_ALL, ?FreshRSS_BooleanSearch $filters = null,
 			string $id_min = '0', string $id_max = '0', string $sort = 'id', string $order = 'DESC',
 			string $continuation_id = '0', array $continuation_values = [], int $limit = 1, int $offset = 0,
-			string $secondary_sort = 'id', string $secondary_sort_order = 'DESC'): Traversable {
+			string $secondary_sort = 'id', string $secondary_sort_order = 'DESC', array $excludedCategoryIds = []): Traversable {
 		$stm = $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
 			continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
-			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
+			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order, excludedCategoryIds: $excludedCategoryIds);
 		if ($stm !== false) {
 			while (is_array($row = $stm->fetch(PDO::FETCH_ASSOC))) {
 				/** @var array{id:string,guid:string,title:string,author:string,content:string,link:string,date:int,
@@ -1791,18 +1799,24 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	/**
 	 * For API.
 	 * @param array<numeric-string> $ids
+	 * @param list<int> $excludedCategoryIds
 	 * @param 'ASC'|'DESC' $order
 	 * @return Traversable<FreshRSS_Entry>
 	 */
-	public function listByIds(array $ids, string $order = 'DESC'): Traversable {
+	public function listByIds(array $ids, string $order = 'DESC', array $excludedCategoryIds = []): Traversable {
 		if (count($ids) < 1) {
 			return;
 		}
-		if (count($ids) > FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER) {
+		$maxIdsPerQuery = FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER - count($excludedCategoryIds);
+		if ($maxIdsPerQuery < 1) {
+			Minz_Log::error('Too many excluded categories in ' . __METHOD__);
+			return;
+		}
+		if (count($ids) > $maxIdsPerQuery) {
 			// Split a query with too many variables parameters
-			$idsChunks = array_chunk($ids, FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER);
+			$idsChunks = array_chunk($ids, $maxIdsPerQuery);
 			foreach ($idsChunks as $idsChunk) {
-				foreach ($this->listByIds($idsChunk, order: $order) as $entry) {
+				foreach ($this->listByIds($idsChunk, order: $order, excludedCategoryIds: $excludedCategoryIds) as $entry) {
 					yield $entry;
 				}
 			}
@@ -1812,15 +1826,20 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		$content = static::isCompressed() ? 'UNCOMPRESS(content_bin) AS content' : 'content';
 		$hash = static::sqlHexEncode('hash');
 		$idPlaceholders = str_repeat('?,', count($ids) - 1) . '?';
+		$categoryFilter = '';
+		if (!empty($excludedCategoryIds)) {
+			$categoryPlaceholders = str_repeat('?,', count($excludedCategoryIds) - 1) . '?';
+			$categoryFilter = " AND id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN ({$categoryPlaceholders}))";
+		}
 		$sql = <<<SQL
 			SELECT id, guid, title, author, link, date, `lastModified`, `lastUserModified`,
 				{$hash} AS hash, is_read, is_favorite, id_feed, tags, attributes, {$content}
 			FROM `_entry`
-			WHERE id IN ({$idPlaceholders})
+			WHERE id IN ({$idPlaceholders}){$categoryFilter}
 			ORDER BY id {$order}
 			SQL;
 		$stm = $this->pdo->prepare($sql);
-		if ($stm === false || !$stm->execute($ids)) {
+		if ($stm === false || !$stm->execute(array_merge($ids, $excludedCategoryIds))) {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 			return;
@@ -1841,6 +1860,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param 'ASC'|'DESC' $order
 	 * @param numeric-string $continuation_id
 	 * @param list<string|int> $continuation_values
+	 * @param list<int> $excludedCategoryIds
 	 * @param 'id'|'date'|'link'|'title' $secondary_sort
 	 * @param 'ASC'|'DESC' $secondary_sort_order
 	 * @return list<numeric-string>|null
@@ -1849,10 +1869,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	public function listIdsWhere(string $type = 'a', int $id = 0, int $state = FreshRSS_Entry::STATE_ALL, ?FreshRSS_BooleanSearch $filters = null,
 		string $id_min = '0', string $id_max = '0', string $order = 'DESC',
 		string $continuation_id = '0', array $continuation_values = [], int $limit = 1, int $offset = 0,
-		string $secondary_sort = 'id', string $secondary_sort_order = 'DESC'): ?array {
+		string $secondary_sort = 'id', string $secondary_sort_order = 'DESC', array $excludedCategoryIds = []): ?array {
 		[$values, $sql] = $this->sqlListWhere($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, order: $order,
 			continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
-			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
+			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order, excludedCategoryIds: $excludedCategoryIds);
 		$stm = $this->pdo->prepare($sql);
 		if ($stm !== false && $stm->execute($values)) {
 			/** @var list<int|numeric-string> $res */
@@ -2007,23 +2027,41 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		return ['all' => $all, 'unread' => $unread, 'read' => $all - $unread, 'favorites' => $favorites];
 	}
 
-	public function count(?int $minPriority = null): int {
+	/** @param list<int> $excludedCategoryIds */
+	public function count(?int $minPriority = null, array $excludedCategoryIds = []): int {
 		$sql = <<<'SQL'
 			SELECT COUNT(*) AS count FROM `_entry` e
 			SQL;
+		/** @var array<string,int|string|null> $values */
 		$values = [];
-		if ($minPriority !== null) {
+		if ($minPriority !== null || !empty($excludedCategoryIds)) {
 			$sql .= "\n" . <<<'SQL'
 				INNER JOIN `_feed` f ON e.id_feed=f.id
-				WHERE f.priority > :priority
 				SQL;
-			$values[':priority'] = $minPriority;
+			$conditions = [];
+			if ($minPriority !== null) {
+				$conditions[] = 'f.priority > :priority';
+				$values[':priority'] = $minPriority;
+			}
+			if (!empty($excludedCategoryIds)) {
+				$placeholders = [];
+				foreach ($excludedCategoryIds as $index => $categoryId) {
+					$placeholder = ':excluded_category_' . $index;
+					$placeholders[] = $placeholder;
+					$values[$placeholder] = $categoryId;
+				}
+				$conditions[] = 'f.category NOT IN (' . implode(',', $placeholders) . ')';
+			}
+			$sql .= "\nWHERE " . implode(' AND ', $conditions);
 		}
 		return $this->fetchInt($sql, $values) ?? -1;
 	}
 
-	/** @return array{'all':int,'read':int,'unread':int} */
-	public function countUnreadReadFavorites(): array {
+	/**
+	 * @param list<int> $excludedCategoryIds
+	 * @return array{all:int,read:int,unread:int}
+	 */
+	public function countUnreadReadFavorites(array $excludedCategoryIds = []): array {
 		$sql = <<<'SQL'
 			SELECT
 				COUNT(*) AS total,
@@ -2032,7 +2070,18 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			JOIN `_feed` f ON e.id_feed = f.id
 			WHERE e.is_favorite = 1 AND f.priority > :priority
 			SQL;
-		$res = $this->fetchAssoc($sql, [':priority' => FreshRSS_Feed::PRIORITY_HIDDEN]);
+		/** @var array<string,int|string|null> $values */
+		$values = [':priority' => FreshRSS_Feed::PRIORITY_HIDDEN];
+		if (!empty($excludedCategoryIds)) {
+			$placeholders = [];
+			foreach ($excludedCategoryIds as $index => $categoryId) {
+				$placeholder = ':excluded_category_' . $index;
+				$placeholders[] = $placeholder;
+				$values[$placeholder] = $categoryId;
+			}
+			$sql .= "\nAND f.category NOT IN (" . implode(',', $placeholders) . ')';
+		}
+		$res = $this->fetchAssoc($sql, $values);
 		if ($res === null || !isset($res[0])) {
 			return ['all' => -1, 'unread' => -1, 'read' => -1];
 		}

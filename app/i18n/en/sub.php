@@ -31,6 +31,8 @@ return array(
 		'empty' => 'Empty category',
 		'error' => 'This dynamic OPML category has encountered a problem. Check that the OPML URL is still reachable and that the maximum number of feeds per user has not been exceeded.',
 		'expand' => 'Expand category',
+		'hidden' => 'Hide category',
+		'hidden_help' => 'Do not show this category or its articles on the home page or through APIs',
 		'information' => 'Information',
 		'open' => 'Open category',
 		'opml_url' => 'OPML URL',

@@ -117,6 +117,10 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 			} else {
 				$feedDAO = FreshRSS_Factory::createFeedDao();
 				$feed = $feedDAO->searchById($id);
+				if ($feed !== null && in_array($feed->categoryId(), FreshRSS_Context::hiddenCategoryIds(), true)) {
+					Minz_Error::error(404);
+					return;
+				}
 				$this->view->feed = $feed;
 			}
 			$this->view->displaySlider = true;
@@ -323,7 +327,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 				if ($feed === null) {
 					$feedDAO = FreshRSS_Factory::createFeedDao();
 					$feed = $feedDAO->searchById($id);
-					if ($feed == null) {
+					if ($feed == null || in_array($feed->categoryId(), FreshRSS_Context::hiddenCategoryIds(), true)) {
 						Minz_Error::error(404);
 						return;
 					}
@@ -409,7 +413,8 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 			id_min: $id_min, id_max: FreshRSS_Context::$id_max, sort: FreshRSS_Context::$sort, order: FreshRSS_Context::$order,
 			continuation_id: FreshRSS_Context::$continuation_id, continuation_values: $continuation_values,
 			limit: $postsPerPage ?? FreshRSS_Context::$number, offset: FreshRSS_Context::$offset,
-			secondary_sort: FreshRSS_Context::$secondary_sort, secondary_sort_order: FreshRSS_Context::$secondary_sort_order);
+			secondary_sort: FreshRSS_Context::$secondary_sort, secondary_sort_order: FreshRSS_Context::$secondary_sort_order,
+			excludedCategoryIds: FreshRSS_Context::hiddenCategoryIds());
 	}
 
 	/**
