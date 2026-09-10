@@ -47,9 +47,10 @@ class FreshRSS_Export_Service {
 		$view = new FreshRSS_View();
 		$day = date('Y-m-d');
 		$view->categories = $includeHidden
-			? $this->category_dao->listCategories(prePopulateFeeds: true, details: true)
+			? $this->category_dao->listSortedCategories(prePopulateFeeds: true, details: true)
 			: $this->category_dao->listVisibleCategories(prePopulateFeeds: true, details: true);
 		$view->excludeMutedFeeds = false;
+		$view->includeSensitiveCurlParams = true;
 
 		return [
 			"feeds_{$day}.opml.xml",
